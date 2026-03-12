@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PG Manager – Find & Manage PGs</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    body { background: #fff; }
+    .hero {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4f46e5 100%);
+      color: #fff;
+      padding: 80px 40px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 48px; font-weight: 800; margin-bottom: 16px; }
+    .hero p  { font-size: 20px; opacity: .8; margin-bottom: 36px; }
+    .hero .btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .btn-white { background: #fff; color: #4f46e5; font-weight: 700; padding: 14px 32px; font-size: 16px; }
+    .btn-ghost { border: 2px solid rgba(255,255,255,.6); color: #fff; padding: 14px 32px; font-size: 16px; background: transparent; }
+    .btn-ghost:hover { background: rgba(255,255,255,.1); }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; padding: 60px 40px; max-width: 1100px; margin: 0 auto; }
+    .feat-card { background: #f8fafc; border-radius: 12px; padding: 28px; border: 1px solid #e2e8f0; }
+    .feat-card .icon { font-size: 36px; margin-bottom: 12px; }
+    .feat-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .feat-card p  { font-size: 14px; color: #64748b; line-height: 1.6; }
+
+    .roles { background: #f8fafc; padding: 60px 40px; text-align: center; }
+    .roles h2 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .roles p  { color: #64748b; margin-bottom: 32px; }
+    .roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; max-width: 900px; margin: 0 auto; }
+    .role-card { background: #fff; border-radius: 10px; padding: 24px; border: 1px solid #e2e8f0; }
+    .role-card .emoji { font-size: 40px; margin-bottom: 12px; }
+    .role-card h3 { font-size: 15px; font-weight: 700; }
+    .role-card p  { font-size: 13px; color: #64748b; margin-top: 6px; }
+
+    footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div style="font-size:24px;margin-bottom:16px;">🏠</div>
+  <h1>PG Manager</h1>
+  <p>The smartest way to find, book, and manage Paying Guest accommodations</p>
+  <div class="btns">
+    <a href="pages/login.html"    class="btn btn-white">Sign In</a>
+    <a href="pages/register.html" class="btn btn-ghost">Register Free</a>
+  </div>
+</div>
+
+<div class="features">
+  <div class="feat-card">
+    <div class="icon">🔍</div>
+    <h3>Search & Discover</h3>
+    <p>Browse verified PGs by city, price range, and amenities. Find your perfect accommodation in minutes.</p>
+  </div>
+  <div class="feat-card">
+    <div class="icon">📋</div>
+    <h3>Easy Booking</h3>
+    <p>Request rooms instantly. Owners get notified and can approve or reject with one click.</p>
+  </div>
+  <div class="feat-card">
+    <div class="icon">💳</div>
+    <h3>Rent Payments</h3>
+    <p>Pay rent online, track payment history, and never miss a due date again.</p>
+  </div>
+  <div class="feat-card">
+    <div class="icon">🔔</div>
+    <h3>Complaint System</h3>
+    <p>Raise maintenance issues and track resolution status in real-time.</p>
+  </div>
+  <div class="feat-card">
+    <div class="icon">📊</div>
+    <h3>Owner Dashboard</h3>
+    <p>Manage all your properties, rooms, tenants, and revenues from one place.</p>
+  </div>
+  <div class="feat-card">
+    <div class="icon">🛡️</div>
+    <h3>Admin Control</h3>
+    <p>Full oversight with user approvals, property verification, and complaint monitoring.</p>
+  </div>
+</div>
+
+<div class="roles">
+  <h2>Built for Everyone</h2>
+  <p>Different dashboards tailored to each role's needs</p>
+  <div class="roles-grid">
+    <div class="role-card"><div class="emoji">👤</div><h3>Tenant</h3><p>Search PGs, book rooms, pay rent, raise complaints</p></div>
+    <div class="role-card"><div class="emoji">🏢</div><h3>Owner</h3><p>List properties, manage rooms, track payments & bookings</p></div>
+    <div class="role-card"><div class="emoji">⚙️</div><h3>Admin</h3><p>Approve users & properties, monitor complaints</p></div>
+  </div>
+  <div style="margin-top:36px;">
+    <a href="pages/register.html" class="btn btn-primary" style="padding:14px 40px;font-size:16px;">Get Started Free →</a>
+  </div>
+</div>
+
+<footer>
+  <p>PG Manager MVP &nbsp;|&nbsp; Default Admin: admin@pg.com / admin123</p>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

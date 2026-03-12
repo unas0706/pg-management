@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find PG – PG Manager</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-logo">🏠 PG <span>Manager</span></div>
+    <div id="nav-links"></div>
+    <div class="sidebar-user" id="sidebar-user"></div>
+  </nav>
+
+  <main class="main-content">
+    <!-- Search -->
+    <div class="card">
+      <div class="card-header"><h2>🔍 Find a PG</h2></div>
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        <input id="search-city" placeholder="Search by city…" style="flex:1;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;" />
+        <button class="btn btn-primary" onclick="searchPG()">Search</button>
+        <button class="btn btn-outline" onclick="searchPG('')">All PGs</button>
+      </div>
+      <div id="pg-results">
+        <div class="empty"><div class="icon">🏠</div><p>Search or browse all available PGs</p></div>
+      </div>
+    </div>
+
+    <!-- My Bookings -->
+    <div class="card">
+      <div class="card-header"><h2>📋 My Bookings</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Room</th><th>Status</th><th>Check-in</th><th>Message</th></tr></thead>
+          <tbody id="bookings-table"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payments -->
+    <div class="card">
+      <div class="card-header">
+        <h2>💳 My Payments</h2>
+        <button class="btn btn-primary btn-sm" onclick="openPayModal()">+ Pay Rent</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Amount</th><th>Month</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="payments-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Complaints -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🔔 My Complaints</h2>
+        <button class="btn btn-primary btn-sm" onclick="openComplaintModal()">+ Raise Complaint</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Status</th><th>Resolution</th><th>Date</th></tr></thead>
+          <tbody id="complaints-table"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Book Room Modal -->
+<div id="modal-book" class="modal-overlay" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="book-title">Book a Room</h3>
+      <button class="modal-close" onclick="closeModal('modal-book')">×</button>
+    </div>
+    <input type="hidden" id="book-prop-id" />
+    <div id="rooms-list" style="margin-bottom:16px;"></div>
+    <input type="hidden" id="book-room-id" />
+    <div class="form-group">
+      <label>Message to Owner (optional)</label>
+      <textarea id="book-msg" rows="3" placeholder="Hi, I'm interested in this room…"></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="submitBooking()">Send Booking Request</button>
+  </div>
+</div>
+
+<!-- Pay Rent Modal -->
+<div id="modal-pay" class="modal-overlay" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Pay Rent</h3>
+      <button class="modal-close" onclick="closeModal('modal-pay')">×</button>
+    </div>
+    <div class="form-group"><label>Amount ₹</label><input id="pay-amount" type="number" placeholder="6000" /></div>
+    <div class="form-group"><label>Month</label><input id="pay-month" placeholder="2024-01" /></div>
+    <div class="form-group"><label>Payment Method</label>
+      <select id="pay-method">
+        <option value="online">Online</option>
+        <option value="cash">Cash</option>
+        <option value="upi">UPI</option>
+      </select>
+    </div>
+    <button class="btn btn-success" style="width:100%;" onclick="submitPayment()">Confirm Payment</button>
+  </div>
+</div>
+
+<!-- Complaint Modal -->
+<div id="modal-complaint" class="modal-overlay" style="display:none;">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Raise a Complaint</h3>
+      <button class="modal-close" onclick="closeModal('modal-complaint')">×</button>
+    </div>
+    <div class="form-group"><label>Property</label>
+      <select id="c-prop"></select>
+    </div>
+    <div class="form-group"><label>Title</label><input id="c-title" placeholder="Water leakage in bathroom" /></div>
+    <div class="form-group"><label>Room Number</label><input id="c-room" placeholder="101" /></div>
+    <div class="form-group"><label>Description</label>
+      <textarea id="c-desc" rows="3" placeholder="Describe the issue in detail…"></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="submitComplaint()">Submit Complaint</button>
+  </div>
+</div>
+
+<script src="../assets/app.js"></script>
+<script>
+const user = requireAuth("tenant");
+let allProperties = [];
+
+if (user) {
+  renderNav("tenant.html");
+  document.getElementById("sidebar-user").innerHTML = `<strong>${user.full_name}</strong>Tenant`;
+
+  // Set default month
+  const now = new Date();
+  document.getElementById("pay-month").value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+
+  searchPG();
+  loadBookings();
+  loadPayments();
+  loadComplaints();
+}
+
+async function searchPG(cityOverride) {
+  const city = cityOverride !== undefined ? cityOverride : document.getElementById("search-city").value;
+  try {
+    const url = city ? `/api/property?city=${encodeURIComponent(city)}` : "/api/property";
+    const props = await get(url);
+    allProperties = props;
+    renderPGCards(props);
+  } catch(e) { toast(e.message, "error"); }
+}
+
+function renderPGCards(props) {
+  const el = document.getElementById("pg-results");
+  if (!props.length) {
+    el.innerHTML = `<div class="empty"><div class="icon">😔</div><p>No PGs found. Try a different city.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="pg-grid">${props.map(p => `
+    <div class="pg-card">
+      <div class="pg-card-header">
+        <h3>${p.name}</h3>
+        <p>📍 ${p.address}, ${p.city}</p>
+      </div>
+      <div class="pg-card-body">
+        <div class="rent">₹${p.rent_min} – ₹${p.rent_max}<span style="font-size:13px;font-weight:400;color:#64748b;">/mo</span></div>
+        <div class="facilities">🏷 ${p.facilities || "—"}</div>
+        <div class="rating">⭐ ${p.rating}</div>
+        <button class="btn btn-primary" style="margin-top:12px;width:100%;" onclick="openBookModal(${p.id},'${p.name.replace(/'/g,"\\'")}')">
+          View Rooms & Book
+        </button>
+      </div>
+    </div>
+  `).join("")}</div>`;
+}
+
+async function openBookModal(propId, propName) {
+  document.getElementById("book-title").textContent = `Book – ${propName}`;
+  document.getElementById("book-prop-id").value = propId;
+  document.getElementById("book-room-id").value = "";
+  document.getElementById("modal-book").style.display = "flex";
+
+  const roomsEl = document.getElementById("rooms-list");
+  roomsEl.innerHTML = "Loading rooms…";
+  try {
+    const rooms = await get(`/api/property/${propId}/rooms`);
+    if (!rooms.length) {
+      roomsEl.innerHTML = `<p style="color:#64748b;text-align:center;">No rooms added yet.</p>`;
+      return;
+    }
+    roomsEl.innerHTML = rooms.map(r => {
+      const avail = r.capacity - r.occupied_beds;
+      const disabled = avail <= 0;
+      return `
+        <div style="border:1px solid ${disabled?'#e2e8f0':'#c7d2fe'};border-radius:8px;padding:14px;margin-bottom:10px;
+          ${disabled?'opacity:.5':'cursor:pointer;'}" 
+          onclick="${disabled?'':'selectRoom('+r.id+', this)'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Room ${r.room_number}</strong>
+            <span class="badge ${disabled?'badge-red':'badge-green'}">${disabled?'Full':'${avail} bed(s) free'}</span>
+          </div>
+          <div style="font-size:13px;color:#64748b;margin-top:4px;">₹${r.rent}/mo &nbsp;|&nbsp; ${r.amenities||"Standard"}</div>
+        </div>
+      `.replace("'${avail} bed(s) free'", `'${avail} bed(s) free'`);
+    }).join("").replace(/'\$\{avail\} bed\(s\) free'/g, `${rooms.map(r=>r.capacity-r.occupied_beds)} bed(s) free`);
+
+    // Re-render properly
+    roomsEl.innerHTML = "";
+    rooms.forEach(r => {
+      const avail = r.capacity - r.occupied_beds;
+      const disabled = avail <= 0;
+      const div = document.createElement("div");
+      div.style.cssText = `border:1px solid ${disabled?'#e2e8f0':'#c7d2fe'};border-radius:8px;padding:14px;margin-bottom:10px;${disabled?'opacity:.5':'cursor:pointer;'}`;
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Room ${r.room_number}</strong>
+          <span class="badge ${disabled?'badge-red':'badge-green'}">${disabled?'Full':`${avail} bed(s) free`}</span>
+        </div>
+        <div style="font-size:13px;color:#64748b;margin-top:4px;">₹${r.rent}/mo &nbsp;|&nbsp; ${r.amenities||"Standard"}</div>
+      `;
+      if (!disabled) div.onclick = () => selectRoom(r.id, div);
+      roomsEl.appendChild(div);
+    });
+  } catch(e) { roomsEl.innerHTML = `<p style="color:red;">${e.message}</p>`; }
+}
+
+function selectRoom(roomId, el) {
+  document.querySelectorAll("#rooms-list > div").forEach(d => d.style.background = "");
+  el.style.background = "#ede9fe";
+  document.getElementById("book-room-id").value = roomId;
+}
+
+async function submitBooking() {
+  const roomId = document.getElementById("book-room-id").value;
+  if (!roomId) { toast("Please select a room", "error"); return; }
+  try {
+    await post("/api/booking", {
+      room_id: parseInt(roomId),
+      message: document.getElementById("book-msg").value
+    });
+    toast("Booking request sent! Owner will review it.");
+    closeModal("modal-book");
+    loadBookings();
+  } catch(e) { toast(e.message, "error"); }
+}
+
+async function loadBookings() {
+  try {
+    const list = await get("/api/booking/my");
+    const badge = s => {
+      const m={pending:"badge-yellow",approved:"badge-green",rejected:"badge-red",checked_out:"badge-gray"};
+      return `<span class="badge ${m[s]||'badge-gray'}">${s}</span>`;
+    };
+    document.getElementById("bookings-table").innerHTML = !list.length
+      ? `<tr><td colspan="5"><div class="empty">No bookings yet</div></td></tr>`
+      : list.map(b => `
+        <tr>
+          <td>#${b.id}</td>
+          <td>Room #${b.room_id}</td>
+          <td>${badge(b.status)}</td>
+          <td>${b.check_in_date ? new Date(b.check_in_date).toLocaleDateString() : "—"}</td>
+          <td>${b.message||"—"}</td>
+        </tr>
+      `).join("");
+  } catch(e) {}
+}
+
+async function loadPayments() {
+  try {
+    const list = await get("/api/payment/my");
+    document.getElementById("payments-table").innerHTML = !list.length
+      ? `<tr><td colspan="6"><div class="empty">No payments yet</div></td></tr>`
+      : list.map(p => `
+        <tr>
+          <td>#${p.id}</td>
+          <td>₹${p.amount}</td>
+          <td>${p.month}</td>
+          <td>${p.method}</td>
+          <td><span class="badge badge-green">${p.status}</span></td>
+          <td>${new Date(p.created_at).toLocaleDateString()}</td>
+        </tr>
+      `).join("");
+  } catch(e) {}
+}
+
+async function loadComplaints() {
+  try {
+    const list = await get("/api/complaint/my");
+    const badge = s => {
+      const m={open:"badge-red",in_progress:"badge-yellow",resolved:"badge-green",closed:"badge-gray"};
+      return `<span class="badge ${m[s]||'badge-gray'}">${s.replace("_"," ")}</span>`;
+    };
+    document.getElementById("complaints-table").innerHTML = !list.length
+      ? `<tr><td colspan="5"><div class="empty">No complaints yet</div></td></tr>`
+      : list.map(c => `
+        <tr>
+          <td>#${c.id}</td>
+          <td>${c.title}</td>
+          <td>${badge(c.status)}</td>
+          <td>${c.resolution||"—"}</td>
+          <td>${new Date(c.created_at).toLocaleDateString()}</td>
+        </tr>
+      `).join("");
+  } catch(e) {}
+}
+
+function openPayModal() { document.getElementById("modal-pay").style.display = "flex"; }
+async function submitPayment() {
+  try {
+    await post("/api/payment", {
+      amount: parseFloat(document.getElementById("pay-amount").value),
+      month: document.getElementById("pay-month").value,
+      method: document.getElementById("pay-method").value,
+    });
+    toast("Payment recorded successfully!");
+    closeModal("modal-pay");
+    loadPayments();
+  } catch(e) { toast(e.message, "error"); }
+}
+
+async function openComplaintModal() {
+  // populate properties dropdown
+  try {
+    const props = allProperties.length ? allProperties : await get("/api/property");
+    const sel = document.getElementById("c-prop");
+    sel.innerHTML = props.map(p => `<option value="${p.id}">${p.name} – ${p.city}</option>`).join("");
+  } catch(e) {}
+  document.getElementById("modal-complaint").style.display = "flex";
+}
+
+async function submitComplaint() {
+  try {
+    await post("/api/complaint", {
+      property_id: parseInt(document.getElementById("c-prop").value),
+      title: document.getElementById("c-title").value,
+      description: document.getElementById("c-desc").value,
+      room_number: document.getElementById("c-room").value,
+    });
+    toast("Complaint submitted!");
+    closeModal("modal-complaint");
+    loadComplaints();
+  } catch(e) { toast(e.message, "error"); }
+}
+
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+</script>
+</body>
+</html>

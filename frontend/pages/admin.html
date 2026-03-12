@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard – PG Manager</title>
+    <link rel="stylesheet" href="../assets/style.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="sidebar-logo">🏠 PG <span>Manager</span></div>
+        <div id="nav-links"></div>
+        <div class="sidebar-user" id="sidebar-user"></div>
+      </nav>
+
+      <main class="main-content">
+        <h1 style="font-size: 22px; font-weight: 700; margin-bottom: 24px">
+          Admin Dashboard
+        </h1>
+
+        <!-- Stats -->
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card">
+            <div class="num" id="s-users">—</div>
+            <div class="lbl">Total Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="s-pending">—</div>
+            <div class="lbl">Pending Approvals</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="s-props">—</div>
+            <div class="lbl">Properties</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="s-pprops">—</div>
+            <div class="lbl">Pending Properties</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="s-complaints">—</div>
+            <div class="lbl">Open Complaints</div>
+          </div>
+          <div class="stat-card">
+            <div class="num" id="s-payments">—</div>
+            <div class="lbl">Total Payments</div>
+          </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="card">
+          <div class="card-header">
+            <h2>👥 User Management</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Mobile</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table">
+                <tr>
+                  <td colspan="7" class="empty">Loading…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Property Management -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🏢 Property Approvals</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>City</th>
+                  <th>Rent Range</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="props-table">
+                <tr>
+                  <td colspan="6" class="empty">Loading…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Complaints -->
+        <div class="card">
+          <div class="card-header"><h2>🔔 All Complaints</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Title</th>
+                  <th>Property</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="complaints-table">
+                <tr>
+                  <td colspan="5" class="empty">Loading…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../assets/app.js"></script>
+    <script>
+      const user = requireAuth("admin");
+      if (user) {
+        renderNav("admin.html");
+        document.getElementById("sidebar-user").innerHTML =
+          `<strong>${user.full_name}</strong>Admin`;
+
+        async function load() {
+          try {
+            const stats = await get("/api/admin/stats");
+            document.getElementById("s-users").textContent = stats.total_users;
+            document.getElementById("s-pending").textContent =
+              stats.pending_users;
+            document.getElementById("s-props").textContent =
+              stats.total_properties;
+            document.getElementById("s-pprops").textContent =
+              stats.pending_properties;
+            document.getElementById("s-complaints").textContent =
+              stats.open_complaints;
+            document.getElementById("s-payments").textContent =
+              stats.total_payments;
+          } catch (e) {}
+
+          // Users
+          try {
+            const users = await get("/api/admin/users");
+            const statusBadge = (s) => {
+              const map = {
+                approved: "badge-green",
+                pending: "badge-yellow",
+                rejected: "badge-red",
+                suspended: "badge-gray",
+              };
+              return `<span class="badge ${map[s] || "badge-gray"}">${s}</span>`;
+            };
+            document.getElementById("users-table").innerHTML =
+              users.length === 0
+                ? `<tr><td colspan="7"><div class="empty"><div class="icon">👤</div>No users yet</div></td></tr>`
+                : users
+                    .map(
+                      (u) => `
+          <tr>
+            <td>${u.id}</td>
+            <td><strong>${u.full_name}</strong></td>
+            <td>${u.email}</td>
+            <td>${u.mobile}</td>
+            <td><span class="badge badge-purple">${u.role}</span></td>
+            <td>${statusBadge(u.status)}</td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${u.status !== "approved" ? `<button class="btn btn-success btn-sm" onclick="setUserStatus(${u.id},'approved')">✓ Approve</button>` : ""}
+              ${u.status !== "rejected" ? `<button class="btn btn-danger  btn-sm" onclick="setUserStatus(${u.id},'rejected')">✗ Reject</button>` : ""}
+              ${u.status !== "suspended" ? `<button class="btn btn-warning btn-sm" onclick="setUserStatus(${u.id},'suspended')">⏸ Suspend</button>` : ""}
+            </td>
+          </tr>
+        `,
+                    )
+                    .join("");
+          } catch (e) {}
+
+          // Properties (admin view: show pending + approved so admin can approve/reject)
+          try {
+            const props = await get("/api/admin/properties");
+            document.getElementById("props-table").innerHTML =
+              props.length === 0
+                ? `<tr><td colspan="6"><div class="empty"><div class="icon">🏢</div>No properties yet</div></td></tr>`
+                : props
+                    .map(
+                      (p) => `
+          <tr>
+            <td>${p.id}</td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.city}</td>
+            <td>₹${p.rent_min}–₹${p.rent_max}</td>
+            <td><span class="badge ${p.status === "approved" ? "badge-green" : p.status === "pending" ? "badge-yellow" : "badge-red"}">${p.status}</span></td>
+            <td>
+              ${p.status !== "approved" ? `<button class="btn btn-success btn-sm" onclick="setPropStatus(${p.id},'approved')">✓ Approve</button>` : ""}
+              ${p.status !== "rejected" ? `<button class="btn btn-danger btn-sm" onclick="setPropStatus(${p.id},'rejected')">✗ Reject</button>` : ""}
+            </td>
+          </tr>
+        `,
+                    )
+                    .join("");
+          } catch (e) {}
+
+          // Complaints
+          try {
+            const complaints = await get("/api/admin/complaints");
+            const cBadge = (s) => {
+              const map = {
+                open: "badge-red",
+                in_progress: "badge-yellow",
+                resolved: "badge-green",
+                closed: "badge-gray",
+              };
+              return `<span class="badge ${map[s] || "badge-gray"}">${s.replace("_", " ")}</span>`;
+            };
+            document.getElementById("complaints-table").innerHTML =
+              complaints.length === 0
+                ? `<tr><td colspan="5"><div class="empty"><div class="icon">🔔</div>No complaints</div></td></tr>`
+                : complaints
+                    .map(
+                      (c) => `
+          <tr>
+            <td>${c.id}</td>
+            <td>${c.title}</td>
+            <td>Property #${c.property_id}</td>
+            <td>${cBadge(c.status)}</td>
+            <td>${new Date(c.created_at).toLocaleDateString()}</td>
+          </tr>
+        `,
+                    )
+                    .join("");
+          } catch (e) {}
+        }
+
+        async function setUserStatus(id, status) {
+          try {
+            await put(`/api/admin/users/${id}/status?status=${status}`);
+            toast(`User ${status}`);
+            load();
+          } catch (e) {
+            toast(e.message, "error");
+          }
+        }
+
+        async function setPropStatus(id, status) {
+          try {
+            await put(`/api/admin/properties/${id}/status?status=${status}`);
+            toast(`Property ${status}`);
+            load();
+          } catch (e) {
+            toast(e.message, "error");
+          }
+        }
+
+        // expose to inline onclick handlers (used in generated rows)
+        window.setUserStatus = setUserStatus;
+        window.setPropStatus = setPropStatus;
+
+        load();
+      }
+    </script>
+  </body>
+</html>

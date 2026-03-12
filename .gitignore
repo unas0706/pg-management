@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# SQLite database
+*.db
+pg_database.db
+
+# Editor / OS artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Dependency directories
+__pypackages__/
+
+# Byte-compiled / optimized / DLL files
+*.egg-info/
+*.egg
+*.whl
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+
+# Build artifacts
+build/
+dist/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Secrets (if any)
+.env
+.env.*
